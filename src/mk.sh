@@ -55,7 +55,7 @@ fi
 
 
 case "$arch" in
-    i386|32)
+    i?86|32)
         CCOPT=$CCOPT" -m32"
         ;;
     amd64|x86_64|64)
