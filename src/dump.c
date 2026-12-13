@@ -340,6 +340,8 @@ dmp_dns(void *dat)
 		name[0] = '\0';
 		while (p + j - (char *)iph < iplen) {
 			i = *(p + j);
+			if (strlen(name) + i + 2 > sizeof(name))
+				break;
 			strncat(name, (char *)(p + j + 1), i);
 			j += i + 1;
 			if (*(p + j) == '\0')
@@ -370,7 +372,7 @@ dmp_dns(void *dat)
 		    ntohs(dh->query), ntohs(dh->answer), ntohs(dh->author), ntohs(dh->addition));
 			
 		p = (char *)(dh + 1);
-		j = dmp_dns_rname(p, (char *)iph + iplen, name);
+		j = dmp_dns_rname(p, (char *)iph + iplen, name, sizeof(name));
 		printf("     QueryHost: %s", name);
 		
 		p += j + 1;
@@ -391,7 +393,7 @@ dmp_dns(void *dat)
 			
 			if ((ptr & 0xc000) == 0xc000) {
 				q = (char *)(dh) + (ptr & 0x3fff);
-				dmp_dns_rname(q, (char *)iph + iplen, name);
+				dmp_dns_rname(q, (char *)iph + iplen, name, sizeof(name));
 				printf("     RR: name = %s\n", name);
 			} else {
 				printf("     Only support compression scheme\n");
@@ -428,6 +430,8 @@ dmp_dns(void *dat)
 				q = p + 2;
 				c = *(q + j);
 				while (j < rlen) {
+					if (strlen(name) + c + 2 > sizeof(name))
+						break;
 					strncat(name, (char *)(q + j + 1), c);
 					j += i + 1;
 					c = *(q + j);
@@ -459,7 +463,7 @@ dmp_dns(void *dat)
 				if (i + 1 < rlen && c > 64) {
 					sp = (u_short *)q;
 					dmp_dns_rname((char *)(dh) + (ntohs(*sp) & 0x3fff), 
-					    (char *)iph + iplen, name);
+					    (char *)iph + iplen, name, sizeof(name));
 					printf(".%s", name);
 				}
 			} else if (type == 6) {
@@ -479,7 +483,7 @@ dmp_dns(void *dat)
 						break;
 					printf(".");
 				}
-				dmp_dns_rname((char *)(dh) + (ptr & 0x3fff), (char *)iph + iplen, name);
+				dmp_dns_rname((char *)(dh) + (ptr & 0x3fff), (char *)iph + iplen, name, sizeof(name));
 				printf(".%s\n", name);
 				
 				sp = (u_short *)q;
@@ -497,7 +501,7 @@ dmp_dns(void *dat)
 						break;
 					printf(".");
 				}
-				dmp_dns_rname((char *)(dh) + (ntohs(*sp) & 0x3fff), (char *)iph + iplen, name);
+				dmp_dns_rname((char *)(dh) + (ntohs(*sp) & 0x3fff), (char *)iph + iplen, name, sizeof(name));
 				printf(".%s\n", name);
 				
 				/*output serial number */

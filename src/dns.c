@@ -40,7 +40,7 @@ extern int ctrl_c;
 
 static int fmtstring(const char *name, char *buf);
 static int dnsrequest(u_short id, const char *name, int type, char *data, int *namelen);
-static int dnsparse(struct packet *m, u_short id, char *data, int dlen, u_char *ip);
+static int dnsparse(struct packet *m, u_short id, char *data, int dsz, int dlen, u_char *ip);
 static int ip2str(u_char *ip, char *str);
 static void appenddomain(pcs *pc, char *dname, int sdname, const char *name);
 static struct packet *dns4(pcs *pc, int sw, char *data, int dlen);
@@ -95,7 +95,7 @@ int hostresolv(pcs *pc, char *name, char *ipstr)
 				delay_ms(1);
 				ok = 0;
 				while ((m = deq(&pc->iq)) != NULL && !ok) {
-					ok = dnsparse(m, magicid, dname, namelen, ip);
+					ok = dnsparse(m, magicid, dname, sizeof(dname), namelen, ip);
 					free(m);
 				}
 				if (ok == 2) {
@@ -302,7 +302,7 @@ static int dnsrequest(u_short id, const char *name, int type, char *data, int *n
  * only search A record if exist, get IP address 
  * return 1 if host name was resolved.
  */
-static int dnsparse(struct packet *m, u_short magicid, char *data, int dlen, u_char *cip)
+static int dnsparse(struct packet *m, u_short magicid, char *data, int dsz, int dlen, u_char *cip)
 {
 	ethdr *eh;
 	iphdr *ip4;
@@ -370,6 +370,8 @@ static int dnsparse(struct packet *m, u_short magicid, char *data, int dlen, u_c
 	data[0] = '\0';
 	while (p + c - (u_char *)(eh + 1) < iplen) {
 		i = *(p + c);
+		if (strlen(data) + i + 2 > (size_t)dsz)
+			return 0;
 		strncat(data, (char *)(p + c + 1), i);
 		c += i + 1;
 		if (*(p + c) == '\0')
@@ -413,6 +415,8 @@ static int dnsparse(struct packet *m, u_short magicid, char *data, int dlen, u_c
 			
 			while (1) {
 				p++;
+				if (i + c + 2 > dsz)
+					return 0;
 				for (j = 0; j < c; j++)
 					i += sprintf(data + i, "%c", *(p + j));
 				p += c;
@@ -425,7 +429,7 @@ static int dnsparse(struct packet *m, u_short magicid, char *data, int dlen, u_c
 				sp = (u_short *)p;
 				i += sprintf(data + i, ".");
 				dmp_dns_rname((char *)(dh) + (ntohs(*sp) & 0x3fff), 
-				    (char *)(eh + 1) + iplen, data + i);
+				    (char *)(eh + 1) + iplen, data + i, dsz - i);
 			}
 			/* tell caller retry again */
 			cname = 1;
@@ -464,7 +468,7 @@ int ip2str(u_char *ip, char *str)
 }
 
 int
-dmp_dns_rname(char *s, char *se, char *name)
+dmp_dns_rname(char *s, char *se, char *name, size_t nsz)
 {
 	int i;
 	u_char c;
@@ -473,6 +477,8 @@ dmp_dns_rname(char *s, char *se, char *name)
 	c = *s;
 	i = 0;
 	while (s < se) {
+		if (strlen(name) + c + 2 > nsz)
+			break;
 		strncat(name, (char *)(s + i + 1), c);
 		i += c + 1;
 		c = *(s + i);
