@@ -53,7 +53,7 @@
 #include "dhcp.h"
 #include "frag6.h"
 
-const char *ver = "0.8.5";
+const char *ver = "0.8.6";
 /* track the binary */
 static const char *ident = "$Id$";
 
