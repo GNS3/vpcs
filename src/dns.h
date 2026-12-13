@@ -53,7 +53,7 @@ typedef struct {
 #define MAX_DNS_NAME 64
 
 int hostresolv(pcs *pc, char *name, char *ipstr);
-int dmp_dns_rname(char *s, char *se, char *name);
+int dmp_dns_rname(char *s, char *se, char *name, size_t nsz);
 
 #endif
 /* end of file */
