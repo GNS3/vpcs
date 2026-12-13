@@ -491,7 +491,9 @@ int isDhcp4_packer(pcs *pc, struct packet *m)
 					continue;
 				} else if (*p == DHO_DOMAIN) {
 					memset(pc->ip4.dhcp.domain, 0, sizeof(pc->ip4.dhcp.domain));
-					memcpy(pc->ip4.dhcp.domain, p + 2, *(p + 1));
+					memcpy(pc->ip4.dhcp.domain, p + 2,
+					    *(p + 1) < sizeof(pc->ip4.dhcp.domain) - 1 ?
+					    *(p + 1) : sizeof(pc->ip4.dhcp.domain) - 1);
 					strcpy(pc->ip4.domain, pc->ip4.dhcp.domain);
 					p += *(p + 1) + 2;
 					continue;
