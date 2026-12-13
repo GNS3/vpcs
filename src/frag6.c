@@ -172,7 +172,7 @@ ipreass6(struct packet *m)
 	ethdr *eh = (ethdr *)(m->data);
 	ip6hdr *ip = (ip6hdr *)(eh + 1);
 	ip6hdr *ip0;
-	struct frag6link *nq;
+	struct frag6link *nq, *next_nq;
 	struct ip6frag *fg = NULL, *fg0 = NULL;
 	struct packet *m0 = NULL, *m2 = NULL;
 	u_short off, off0;
@@ -189,16 +189,20 @@ ipreass6(struct packet *m)
 	off = ntohs((fg->offlg & IP6F_OFF_MASK));
 	
 	LIST_LOCK;
-	LIST_FOREACH(nq) {
+	nq = frag6link_head;
+	while (nq != NULL) {
+		next_nq = nq->next;
 		if (time_tick - nq->expired > 30) {
 			free_pkts(nq->m);
 			FREE_NODE(nq);
+			nq = next_nq;
 			continue;
 		}
 		if (fg->ident != nq->id || 
 		    fg->nxt != nq->proto ||
 		    !IP6EQ(&ip->src, &nq->sip) || 
 		    !IP6EQ(&ip->dst, &nq->dip)) {
+			nq = next_nq;
 			continue;
 		}
 
